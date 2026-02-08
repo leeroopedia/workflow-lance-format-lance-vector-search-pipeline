@@ -1,0 +1,47 @@
+# Vector Search Pipeline Configuration
+# ======================================
+# Adjust these parameters to tune recall, latency, and resource usage.
+
+# --- Data Preparation ---
+data:
+  num_vectors: 100000          # Number of vectors to generate for the demo
+  dimension: 128               # Embedding dimensionality
+  dtype: float32               # Vector data type (float16, float32)
+  dataset_uri: "data/vectors.lance"  # Output Lance dataset path
+
+# --- Index Configuration ---
+index:
+  type: "IVF_PQ"              # Index type: IVF_PQ, IVF_HNSW_SQ, IVF_FLAT
+  column: "vector"            # Name of the vector column
+  metric: "L2"                # Distance metric: L2, cosine, dot
+  replace: true               # Replace existing index if present
+
+  # IVF parameters
+  ivf:
+    num_partitions: 256        # Number of IVF clusters (rule of thumb: sqrt(num_vectors))
+
+  # Product Quantization parameters (used with IVF_PQ)
+  pq:
+    num_sub_vectors: 16        # Number of sub-vectors (dimension must be divisible by this)
+    num_bits: 8                # Bits per sub-vector code
+
+  # HNSW parameters (used with IVF_HNSW_SQ)
+  hnsw:
+    m: 20                      # Max connections per node
+    ef_construction: 150       # Construction-time search width
+
+  # Scalar Quantization parameters (used with IVF_HNSW_SQ)
+  sq:
+    num_bits: 8                # Quantization bits
+
+# --- Search Configuration ---
+search:
+  k: 10                        # Number of nearest neighbors to return
+  nprobes: 10                  # Number of IVF partitions to search
+  refine_factor: 5             # Re-ranking factor (fetches k * refine_factor candidates)
+  columns: null                # Columns to return (null = all)
+
+# --- Filtering ---
+filter:
+  prefilter: false             # true = filter before ANN, false = filter after ANN
+  sql_predicate: null          # SQL WHERE clause (e.g., "category = 'electronics'")
